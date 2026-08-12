@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id             String             @id @default(uuid())
+  email          String             @unique
+  password       String
+  name           String
+  role           String             @default("SALES")
+  customers      Customer[]
+  followUps      CustomerFollowUp[]
+  stockMovements StockMovement[]
+  challans       Challan[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model Customer {
+  id           String             @id @default(uuid())
+  customerName String
+  mobileNumber String
+  email        String?
+  businessName String
+  gstNumber    String?
+  customerType String             @default("WHOLESALE")
+  address      String
+  status       String             @default("LEAD")
+  followUpDate DateTime?
+  notes        String?
+  createdById  String
+  createdBy    User               @relation(fields: [createdById], references: [id])
+  followUps    CustomerFollowUp[]
+  challans     Challan[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([mobileNumber])
+  @@index([status])
+}
+
+model CustomerFollowUp {
+  id           String   @id @default(uuid())
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  note         String
+  followUpDate DateTime
+  createdById  String
+  createdBy    User     @relation(fields: [createdById], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@index([customerId])
+}
+
+model Product {
+  id                String          @id @default(uuid())
+  productName       String
+  sku               String          @unique
+  category          String
+  unitPrice         Float
+  currentStock      Int             @default(0)
+  minimumStock      Int             @default(0)
+  warehouseLocation String
+  stockMovements    StockMovement[]
+  challanItems      ChallanItem[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([sku])
+  @@index([category])
+}
+
+model StockMovement {
+  id              String   @id @default(uuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantityChanged Int
+  movementType    String
+  reason          String
+  createdById     String
+  createdBy       User     @relation(fields: [createdById], references: [id])
+  createdAt       DateTime @default(now())
+
+  @@index([productId])
+  @@index([createdAt])
+}
+
+model Challan {
+  id            String        @id @default(uuid())
+  challanNumber String        @unique
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  totalQuantity Int           @default(0)
+  totalAmount   Float         @default(0)
+  status        String        @default("DRAFT")
+  createdById   String
+  createdBy     User          @relation(fields: [createdById], references: [id])
+  items         ChallanItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([challanNumber])
+  @@index([customerId])
+  @@index([status])
+}
+
+model ChallanItem {
+  id                  String   @id @default(uuid())
+  challanId           String
+  challan             Challan  @relation(fields: [challanId], references: [id], onDelete: Cascade)
+  productId           String
+  product             Product  @relation(fields: [productId], references: [id])
+  productNameSnapshot String
+  skuSnapshot         String
+  unitPriceSnapshot   Float
+  quantity            Int
+  totalPrice          Float
+  createdAt           DateTime @default(now())
+
+  @@index([challanId])
+  @@index([productId])
+}
